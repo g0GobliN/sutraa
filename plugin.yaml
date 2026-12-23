@@ -1,0 +1,11 @@
+manifest_version: 1
+name: sutra
+version: "0.6.3"
+description: "Frozen original SUTRA tool-output compressor: deterministic reduction of oversized tool output with exact recovery."
+provides_middleware:
+  - tool_execution
+  - llm_request
+provides_hooks:
+  - post_api_request
+provides_tools:
+  - sutra_restore

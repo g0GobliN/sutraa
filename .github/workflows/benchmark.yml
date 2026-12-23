@@ -1,0 +1,48 @@
+name: Benchmarks
+
+# The measurement matrix runs with a read-only token. This frozen repository
+# does not publish a results website, so the workflow only measures and uploads
+# its artifacts.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmarks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install dependencies
+        run: pip install tiktoken zstandard
+      - name: Run benchmarks
+        run: python3 bench/run_benchmarks.py
+      - name: Verify artifacts
+        run: python3 bench/run_benchmarks.py --check
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-results-${{ matrix.python }}
+          path: |
+            bench/run_benchmarks.md
+            bench/run_benchmarks.json
+          if-no-files-found: ignore
+          retention-days: 30
